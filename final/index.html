@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hala Madrid</title>
+<style>
+:root {
+  --rm: 1;
+  --fast: 1;
+  --size: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --rm: 3; }
+}
+
+body.contra { --fast: 2.6; }
+
+body.kit-home {
+  --sky1: #06143a; --sky2: #1c3f94;
+  --grass1: #2e8b3c; --grass2: #267532;
+  --accent: #febe10; --chant: #ffffff;
+  --beam: rgba(255, 248, 214, 0.35);
+}
+
+body.kit-away {
+  --sky1: #16061f; --sky2: #4b1460;
+  --grass1: #2b7f3b; --grass2: #226a31;
+  --accent: #ff4fa3; --chant: #ffd6ec;
+  --beam: rgba(255, 220, 240, 0.3);
+}
+
+body.kit-noche {
+  --sky1: #000004; --sky2: #0a0f2e;
+  --grass1: #17542a; --grass2: #124522;
+  --accent: #7f9cff; --chant: #c9d4ff;
+  --beam: rgba(200, 215, 255, 0.45);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: "Arial Black", Arial, sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(var(--sky1), var(--sky2) 60%);
+  transition: filter 0.8s, opacity 0.8s;
+}
+
+body.waiting #stage {
+  filter: grayscale(1);
+  opacity: 0.22;
+}
+
+body.waiting #stage * { animation-play-state: paused !important; }
+
+#stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+
+body.paused #stage::after { opacity: 1; }
+
+.kickoff {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font: 700 3.4vh/1.3 Arial, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.kickoff p { margin: 0; }
+.kickoff .count { font-size: 22vh; line-height: 1; }
+body.waiting .kickoff { display: flex; }
+
+.sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: -10vw;
+  height: 55%;
+  animation: drift calc(120s * var(--rm) / var(--fast)) linear infinite alternate;
+}
+
+@keyframes drift { to { transform: translateX(-8vw); } }
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  animation: twinkle var(--tw) ease-in-out infinite alternate;
+}
+
+@keyframes twinkle { from { opacity: 0.15; } to { opacity: 1; } }
+
+.light {
+  position: absolute;
+  top: -12vh;
+  width: 40vw;
+  height: 125vh;
+  background: linear-gradient(to bottom, var(--beam), transparent 85%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  mix-blend-mode: screen;
+  transform-origin: 50% 0;
+  filter: blur(6px);
+}
+
+.light-left {
+  left: -6vw;
+  animation: sweepL calc(6s * var(--rm) / var(--fast)) ease-in-out infinite alternate;
+}
+
+.light-right {
+  right: -6vw;
+  animation: sweepR calc(7s * var(--rm) / var(--fast)) ease-in-out infinite alternate;
+}
+
+@keyframes sweepL { from { transform: rotate(-38deg); } to { transform: rotate(8deg); } }
+@keyframes sweepR { from { transform: rotate(38deg); } to { transform: rotate(-8deg); } }
+
+.pitch-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50vh;
+  perspective: 700px;
+  perspective-origin: 50% 0;
+}
+
+.pitch {
+  position: absolute;
+  top: 0;
+  left: -10vw;
+  right: -10vw;
+  bottom: -12vh;
+  transform: rotateX(48deg);
+  transform-origin: 50% 0;
+  background: repeating-linear-gradient(90deg, var(--grass1) 0 8%, var(--grass2) 8% 16%);
+  border: 4px solid rgba(255, 255, 255, 0.85);
+}
+
+.halfway {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18vw;
+  height: 18vw;
+  border: 4px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.box {
+  position: absolute;
+  top: 25%;
+  height: 50%;
+  width: 14vw;
+  border: 4px solid rgba(255, 255, 255, 0.85);
+}
+
+.box-left { left: 8vw; border-left: none; }
+.box-right { right: 8vw; border-right: none; }
+
+.goal {
+  position: absolute;
+  top: 48vh;
+  width: 9vw;
+  min-width: 70px;
+  height: 26vh;
+  border: 5px solid #fff;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.25) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.25) 0 2px, transparent 2px 12px);
+  z-index: 4;
+  transition: box-shadow 0.4s;
+}
+
+.goal-left { left: 0; border-left: none; }
+.goal-right { right: 0; border-right: none; }
+
+body.paused .goal {
+  box-shadow: 0 0 0 4px var(--accent), 0 0 40px var(--accent);
+}
+
+.chant {
+  position: absolute;
+  top: 20vh;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.chant-track {
+  display: inline-block;
+  animation: scroll calc(24s * var(--rm) / var(--fast)) linear infinite;
+}
+
+.chant-track span {
+  font-size: 12vh;
+  letter-spacing: 0.05em;
+  padding-right: 5vw;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--chant);
+}
+
+@keyframes scroll { to { transform: translateX(-50%); } }
+
+.balls {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.ball-x {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: bx calc(var(--dx) * var(--rm) / var(--fast)) linear infinite alternate;
+  animation-delay: var(--delay);
+}
+
+.ball-y {
+  animation: by calc(var(--dy) * var(--rm) / var(--fast)) linear infinite alternate;
+  animation-delay: var(--delay);
+}
+
+@keyframes bx { to { transform: translateX(calc(100vw - var(--size))); } }
+@keyframes by { to { transform: translateY(calc(100vh - var(--size))); } }
+
+.ball {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: crosshair;
+  background:
+    radial-gradient(circle at 50% 50%, #111 0 15%, transparent 16%),
+    radial-gradient(circle at 16% 32%, #111 0 9%, transparent 10%),
+    radial-gradient(circle at 84% 32%, #111 0 9%, transparent 10%),
+    radial-gradient(circle at 30% 86%, #111 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 86%, #111 0 9%, transparent 10%),
+    radial-gradient(circle at 35% 30%, #fff, #d9d9d9 70%, #9a9a9a);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  animation: spin calc(2s * var(--rm) / var(--fast)) linear infinite;
+}
+
+.ball.pop { animation: pop 0.7s ease-out; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop {
+  40% { transform: scale(1.9); opacity: 0.2; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.scorebug {
+  position: fixed;
+  top: 2vh;
+  left: 2vw;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.55);
+  border-left: 5px solid var(--accent);
+  color: #fff;
+  font: 700 15px/1.2 Arial, sans-serif;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+body.playing .scorebug { opacity: 1; }
+
+.board {
+  position: fixed;
+  top: 3vh;
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: max-content;
+  max-width: 94vw;
+  padding: 10px 14px;
+  background: #c0c0c0;
+  border: 2px outset #fff;
+  color: #000;
+  font: 14px/1.4 Arial, sans-serif;
+  transform: translateX(-50%);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+body:not(.paused) .board {
+  opacity: 0;
+  transform: translate(-50%, -130%);
+  pointer-events: none;
+}
+
+.board fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px groove #fff;
+}
+
+.board legend { font-weight: bold; }
+
+.board .score label,
+.board .clocks label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.board input[type="number"] { width: 3.5em; }
+.board input[type="text"] { width: 6.5em; }
+
+#status {
+  flex-basis: 100%;
+  width: 0;
+  margin: 0;
+  font-weight: bold;
+}
+
+
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  font-size: 20vh;
+  color: var(--accent);
+  text-shadow: 0 0 30px var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flash.miss { font-size: 10vh; color: #fff; text-shadow: none; }
+.flash.whistle { font-size: 12vh; color: #fff; text-shadow: none; }
+.flash.show { animation: flash 1.8s ease-out forwards; }
+
+@keyframes flash {
+  0% { opacity: 0; transform: scale(0.6); }
+  15% { opacity: 1; transform: scale(1.1); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+</style>
+</head>
+<body class="waiting kit-home">
+
+<main id="stage">
+  <div class="sky"></div>
+  <div class="light light-left"></div>
+  <div class="light light-right"></div>
+  <div class="pitch-wrap">
+    <div class="pitch">
+      <div class="halfway"></div>
+      <div class="circle"></div>
+      <div class="box box-left"></div>
+      <div class="box box-right"></div>
+    </div>
+  </div>
+  <div class="goal goal-left"></div>
+  <div class="goal goal-right"></div>
+  <div class="chant">
+    <div class="chant-track">
+      <span>HALA MADRID</span><span>HALA MADRID</span><span>HALA MADRID</span>
+      <span>HALA MADRID</span><span>HALA MADRID</span><span>HALA MADRID</span>
+    </div>
+  </div>
+  <div class="balls"></div>
+</main>
+
+<div class="scorebug" aria-hidden="true">
+  <span>REAL MADRID <b id="bugHome">0</b></span>
+  <span id="bugMin">0'</span>
+  <span id="bugClocks"></span>
+</div>
+
+<div class="kickoff">
+  <p>Leave the mouse and keyboard alone to start the match</p>
+  <p id="count" class="count">20</p>
+</div>
+
+<form id="board" class="board" onsubmit="return false">
+  <fieldset class="score">
+    <legend>Score</legend>
+    <label>REAL MADRID <input id="homeScore" type="number" value="0" readonly></label>
+    <label>MINUTE <input id="minute" type="range" min="0" max="90" step="1" value="0" disabled> <output id="minuteOut">0'</output></label>
+  </fieldset>
+  <fieldset class="clocks">
+    <legend>Local time</legend>
+    <label>MADRID <input id="tMadrid" type="text" readonly></label>
+    <label>NEW BRUNSWICK <input id="tNewBrunswick" type="text" readonly></label>
+    <label>DELHI <input id="tDelhi" type="text" readonly></label>
+  </fieldset>
+  <fieldset class="kits">
+    <legend>Kit</legend>
+    <label><input type="radio" name="kit" value="home" checked> HOME</label>
+    <label><input type="radio" name="kit" value="away"> AWAY</label>
+    <label><input type="radio" name="kit" value="noche"> NOCHE</label>
+    <label><input type="checkbox" id="contra"> CONTRAATAQUE</label>
+  </fieldset>
+  <p id="status"></p>
+</form>
+
+<div id="flash" class="flash"></div>
+
+<script>
+const IDLE_MS = 20000;
+const MS_PER_MINUTE = 3000;
+const NEW_MATCH_MS = 15000;
+
+const body = document.body;
+const sky = document.querySelector(".sky");
+const ballLayer = document.querySelector(".balls");
+const goals = document.querySelectorAll(".goal");
+const flash = document.getElementById("flash");
+const statusEl = document.getElementById("status");
+const countEl = document.getElementById("count");
+const homeScoreEl = document.getElementById("homeScore");
+const minuteEl = document.getElementById("minute");
+const minuteOut = document.getElementById("minuteOut");
+const bugHome = document.getElementById("bugHome");
+const bugMin = document.getElementById("bugMin");
+const bugClocks = document.getElementById("bugClocks");
+const contra = document.getElementById("contra");
+const kitRadios = document.querySelectorAll('input[name="kit"]');
+
+const zones = [
+  { short: "MADRID", tz: "Europe/Madrid", input: document.getElementById("tMadrid") },
+  { short: "NEW BRUNSWICK", tz: "America/New_York", input: document.getElementById("tNewBrunswick") },
+  { short: "DELHI", tz: "Asia/Kolkata", input: document.getElementById("tDelhi") }
+].map(z => ({
+  ...z,
+  format: new Intl.DateTimeFormat("en-US", { timeZone: z.tz, hour: "numeric", minute: "2-digit" })
+}));
+
+const madridHour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23" });
+
+let state = "waiting";
+let lastInput = performance.now();
+let lastTick = performance.now();
+let minute = 0;
+let home = 0;
+let fullTimeAt = null;
+let madridNight = null;
+
+for (let i = 0; i < 80; i++) {
+  const star = document.createElement("span");
+  star.className = "star";
+  star.style.left = (Math.random() * 100).toFixed(2) + "%";
+  star.style.top = (Math.random() * 100).toFixed(2) + "%";
+  star.style.setProperty("--tw", (1.5 + Math.random() * 4).toFixed(2) + "s");
+  sky.appendChild(star);
+}
+
+[[9.1, 5.3], [7.4, 6.2], [11.3, 4.6], [8.2, 7.1], [10.4, 5.8]].forEach(([dx, dy]) => {
+  const x = document.createElement("div");
+  const y = document.createElement("div");
+  const ball = document.createElement("div");
+  x.className = "ball-x";
+  y.className = "ball-y";
+  ball.className = "ball";
+  x.style.setProperty("--dx", dx + "s");
+  x.style.setProperty("--delay", (-Math.random() * dx).toFixed(2) + "s");
+  y.style.setProperty("--dy", dy + "s");
+  y.style.setProperty("--delay", (-Math.random() * dy).toFixed(2) + "s");
+  y.appendChild(ball);
+  x.appendChild(y);
+  ballLayer.appendChild(x);
+});
+
+["pointermove", "pointerdown", "keydown", "wheel", "touchstart"].forEach(type => {
+  window.addEventListener(type, () => { lastInput = performance.now(); }, { passive: true });
+});
+
+function setState(next) {
+  body.classList.remove("waiting", "playing", "paused");
+  body.classList.add(next);
+  state = next;
+}
+
+function setKit(kit) {
+  body.classList.remove("kit-home", "kit-away", "kit-noche");
+  body.classList.add("kit-" + kit);
+  kitRadios.forEach(r => { r.checked = r.value === kit; });
+}
+
+kitRadios.forEach(r => r.addEventListener("change", () => setKit(r.value)));
+contra.addEventListener("change", () => body.classList.toggle("contra", contra.checked));
+
+function showFlash(text, kind) {
+  flash.textContent = text;
+  flash.className = "flash " + kind;
+  void flash.offsetWidth;
+  flash.classList.add("show");
+}
+
+function insideGoal(ball) {
+  const b = ball.getBoundingClientRect();
+  const cx = b.left + b.width / 2;
+  const cy = b.top + b.height / 2;
+  return [...goals].some(g => {
+    const r = g.getBoundingClientRect();
+    return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+  });
+}
+
+ballLayer.addEventListener("pointerdown", e => {
+  const ball = e.target.closest(".ball");
+  if (!ball || state === "waiting" || fullTimeAt !== null) return;
+  if (insideGoal(ball)) {
+    home++;
+    showFlash("GOOOL!", "scored");
+    ball.classList.remove("pop");
+    void ball.offsetWidth;
+    ball.classList.add("pop");
+  } else {
+    showFlash("MISS", "miss");
+  }
+});
+
+function newMatch() {
+  home = 0;
+  minute = 0;
+  fullTimeAt = null;
+}
+
+function updateClocks() {
+  const now = new Date();
+  zones.forEach(z => { z.input.value = z.format.format(now); });
+  bugClocks.textContent = zones.map(z => z.short + " " + z.format.format(now)).join("  ·  ");
+  const h = Number(madridHour.format(now));
+  const night = h >= 20 || h < 7;
+  if (night !== madridNight) {
+    madridNight = night;
+    setKit(night ? "noche" : "home");
+  }
+}
+
+function render(idleFor) {
+  const m = Math.floor(minute);
+  const shownMinute = fullTimeAt !== null ? "FT" : m + "'";
+  const secs = Math.max(0, Math.ceil((IDLE_MS - idleFor) / 1000));
+  homeScoreEl.value = home;
+  minuteEl.value = m;
+  minuteOut.value = shownMinute;
+  bugHome.textContent = home;
+  bugMin.textContent = shownMinute;
+  countEl.textContent = secs;
+
+  if (fullTimeAt !== null) {
+    statusEl.textContent = "Full time. Real Madrid scored " + home + ". A new match starts after " + secs + "s with no input.";
+  } else {
+    statusEl.textContent = "Paused at " + m + "'. Click a ball while it is inside a goal to score. The match restarts after " + secs + "s with no input.";
+  }
+}
+
+function tick() {
+  const now = performance.now();
+  const dt = now - lastTick;
+  lastTick = now;
+  const idleFor = now - lastInput;
+
+  if (idleFor >= IDLE_MS && state !== "playing") {
+    if (fullTimeAt !== null) newMatch();
+    setState("playing");
+  } else if (idleFor < IDLE_MS && state === "playing") {
+    setState("paused");
+  }
+
+  if (state === "playing" && fullTimeAt === null) {
+    minute = Math.min(90, minute + dt / MS_PER_MINUTE);
+    if (minute >= 90) {
+      fullTimeAt = now;
+      showFlash("FINAL", "whistle");
+    }
+  }
+
+  if (state === "playing" && fullTimeAt !== null && now - fullTimeAt > NEW_MATCH_MS) {
+    newMatch();
+  }
+
+  render(idleFor);
+}
+
+updateClocks();
+setInterval(updateClocks, 1000);
+setInterval(tick, 200);
+tick();
+</script>
+</body>
+</html>
